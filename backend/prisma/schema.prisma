@@ -1,0 +1,76 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/**
+ * =========================
+ * ROLES
+ * =========================
+ */
+enum UserRole {
+  ADMIN
+  STAFF
+  VIEWER
+}
+
+/**
+ * =========================
+ * USUARIOS
+ * =========================
+ */
+model UserProfile {
+  id        String   @id
+  email     String   @unique
+  role      UserRole @default(VIEWER)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  documents Document[] @relation("UploadedDocuments")
+}
+
+/**
+ * =========================
+ * DOCUMENTOS
+ * =========================
+ */
+model Document {
+  id          Int    @id @default(autoincrement())
+  title       String
+  filename    String
+  mimeType    String
+  size        Int
+  storagePath String
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  uploadedById String?
+  uploadedBy   UserProfile? @relation("UploadedDocuments", fields: [uploadedById], references: [id])
+
+  categoryId Int?
+  category   Category? @relation(fields: [categoryId], references: [id])
+}
+
+/**
+ * =========================
+ * CATEGORÍAS
+ * =========================
+ */
+model Category {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  documents Document[]
+}
