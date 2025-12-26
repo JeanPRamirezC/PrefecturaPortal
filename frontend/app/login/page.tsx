@@ -2,29 +2,52 @@
 
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const router = useRouter();
 
   const handleLogin = async () => {
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
     });
 
+    console.log("LOGIN DATA:", data);
+
     if (error) {
       alert(error.message);
-    } else {
-      window.location.replace("/");
+      return;
     }
+
+    // ✅ Espera a que la sesión exista
+    const { data: sessionData } = await supabase.auth.getSession();
+    console.log("SESSION AFTER LOGIN:", sessionData);
+
+    // ✅ Navegación normal (NO replace)
+    router.push("/");
+    router.refresh();
   };
 
   return (
     <div>
       <h1>Login</h1>
-      <input value={email} onChange={e => setEmail(e.target.value)} />
-      <input type="password" value={password} onChange={e => setPassword(e.target.value)} />
+
+      <input
+        placeholder="Email"
+        value={email}
+        onChange={e => setEmail(e.target.value)}
+      />
+
+      <input
+        type="password"
+        placeholder="Password"
+        value={password}
+        onChange={e => setPassword(e.target.value)}
+      />
+
       <button onClick={handleLogin}>Entrar</button>
     </div>
   );

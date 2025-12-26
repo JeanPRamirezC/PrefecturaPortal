@@ -25,10 +25,18 @@ export function useSupabase() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      if (data.session) fetchUserRole(data.session.user.id);
-      setLoading(false);
-    });
+  if (!data.session) {
+    setSession(null);
+    setRole(null);
+    setLoading(false);
+    return;
+  }
+
+  setSession(data.session);
+  fetchUserRole(data.session.user.id);
+  setLoading(false);
+});
+
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {

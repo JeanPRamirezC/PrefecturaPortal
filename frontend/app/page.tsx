@@ -9,12 +9,17 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    if (loading || !session || !role) return;
+    if (loading) return;
+
+    if (!session) {
+      router.replace("/login");
+      return;
+    }
 
     if (role === "ADMIN") router.replace("/dashboard/admin");
-    if (role === "STAFF") router.replace("/dashboard/staff");
-    if (role === "VIEWER") router.replace("/dashboard/viewer");
-  }, [role, loading, session, router]);
+    else if (role === "STAFF") router.replace("/dashboard/staff");
+    else if (role === "VIEWER") router.replace("/dashboard/viewer");
+  }, [loading, session, role, router]);
 
   return <p>Cargando portal...</p>;
 }

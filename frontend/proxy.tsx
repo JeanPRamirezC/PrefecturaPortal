@@ -12,11 +12,19 @@ export async function proxy(req: NextRequest) {
     {
       cookies: {
         get: (name) => req.cookies.get(name)?.value,
+
         set: (name, value, options) => {
           res.cookies.set({ name, value, ...options });
         },
+
+        // 🔥 FIX CRÍTICO
         remove: (name, options) => {
-          res.cookies.set({ name, value: "", ...options });
+          res.cookies.set({
+            name,
+            value: "",
+            ...options,
+            maxAge: 0, // ⬅️ ESTO ES LO QUE FALTABA
+          });
         },
       },
     }
@@ -30,12 +38,12 @@ export async function proxy(req: NextRequest) {
     req.nextUrl.pathname.startsWith("/login") ||
     req.nextUrl.pathname.startsWith("/register");
 
-  // 🟢 SI estás en login o register, NO redirijas
+  // 🟢 No proteger login / register
   if (isAuthPage) {
     return res;
   }
 
-  // 🔒 No autenticado → login
+  // 🔒 Protege el resto
   if (!session) {
     const redirectUrl = req.nextUrl.clone();
     redirectUrl.pathname = "/login";
