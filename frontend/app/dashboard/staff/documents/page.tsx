@@ -1,5 +1,5 @@
-import StaffDocumentsClient from "./StaffDocumentsClient";
+import { redirect } from "next/navigation";
 
 export default function StaffDocumentsPage() {
-  return <StaffDocumentsClient />;
+  redirect("/dashboard/staff/documents/active");
 }

@@ -8,61 +8,71 @@ import { updateDocumentMetadata } from "@/lib/documentService";
 type Props = {
   doc: Document;
   onClose: () => void;
-  onSaved: () => void; // para recargar lista
+  onSaved: () => void;
 };
 
 export default function EditDocumentModal({ doc, onClose, onSaved }: Props) {
   const [title, setTitle] = useState(doc.title);
-  const [categoryId, setCategoryId] = useState<number>(() => {
-    // tu doc.Category viene como array, tomamos el primero
-    const current = doc.Category?.[0]?.id;
-    return typeof current === "number" ? current : 1;
-  });
+  const [categoryId, setCategoryId] = useState<number | null>(
+    doc.Category?.[0]?.id ?? null
+  );
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingCats, setLoadingCats] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  /* =========================
+     VALIDACIÓN
+  ========================= */
   const canSave = useMemo(() => {
-    return title.trim().length > 0 && Number.isFinite(categoryId);
+    return title.trim().length > 0 && categoryId !== null;
   }, [title, categoryId]);
 
+  /* =========================
+     LOAD CATEGORIES
+  ========================= */
   useEffect(() => {
-    const loadCats = async () => {
+    const loadCategories = async () => {
       try {
         setLoadingCats(true);
         const data = await fetchCategories();
         setCategories(data);
 
-        // si categoryId no existe en la lista, usa la primera disponible
+        // si el documento no tiene categoría válida, asigna la primera activa
         if (data.length > 0 && !data.some((c) => c.id === categoryId)) {
           setCategoryId(data[0].id);
         }
-      } catch (e) {
-        console.error(e);
+      } catch (error) {
+        console.error(error);
         alert("No se pudieron cargar las categorías");
       } finally {
         setLoadingCats(false);
       }
     };
 
-    loadCats();
+    loadCategories();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* =========================
+     SAVE
+  ========================= */
   const handleSave = async () => {
-    if (!canSave) return;
+    if (!canSave || categoryId === null) return;
 
     try {
       setSaving(true);
+
       await updateDocumentMetadata(doc.id, {
         title: title.trim(),
         categoryId,
       });
+
       onSaved();
       onClose();
-    } catch {
-      alert("No se pudo actualizar la metadata (revisa RLS/permisos).");
+    } catch (error) {
+      console.error(error);
+      alert("No se pudo actualizar la metadata (verifica permisos).");
     } finally {
       setSaving(false);
     }
@@ -71,12 +81,14 @@ export default function EditDocumentModal({ doc, onClose, onSaved }: Props) {
   return (
     <div style={overlay}>
       <div style={modal}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
+        {/* HEADER */}
+        <div style={header}>
           <h3 style={{ margin: 0 }}>Editar documento</h3>
           <button onClick={onClose} style={closeBtn}>✕</button>
         </div>
 
-        <div style={{ marginTop: 12 }}>
+        {/* TITLE */}
+        <div style={section}>
           <label style={label}>Título</label>
           <input
             style={input}
@@ -86,15 +98,16 @@ export default function EditDocumentModal({ doc, onClose, onSaved }: Props) {
           />
         </div>
 
-        <div style={{ marginTop: 12 }}>
+        {/* CATEGORY */}
+        <div style={section}>
           <label style={label}>Categoría</label>
 
           {loadingCats ? (
-            <p>Cargando categorías...</p>
+            <p>Cargando categorías…</p>
           ) : (
             <select
               style={input}
-              value={categoryId}
+              value={categoryId ?? ""}
               onChange={(e) => setCategoryId(Number(e.target.value))}
             >
               {categories.map((c) => (
@@ -106,9 +119,14 @@ export default function EditDocumentModal({ doc, onClose, onSaved }: Props) {
           )}
         </div>
 
-        <div style={{ marginTop: 16, display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        {/* ACTIONS */}
+        <div style={footer}>
           <button onClick={onClose}>Cancelar</button>
-          <button onClick={handleSave} disabled={!canSave || saving || loadingCats}>
+          <button
+            onClick={handleSave}
+            disabled={!canSave || saving || loadingCats}
+            style={primaryBtn}
+          >
             {saving ? "Guardando..." : "Guardar"}
           </button>
         </div>
@@ -117,7 +135,9 @@ export default function EditDocumentModal({ doc, onClose, onSaved }: Props) {
   );
 }
 
-/* estilos simples */
+/* =========================
+   STYLES
+========================= */
 const overlay: React.CSSProperties = {
   position: "fixed",
   inset: 0,
@@ -130,20 +150,39 @@ const overlay: React.CSSProperties = {
 
 const modal: React.CSSProperties = {
   background: "#fff",
-  width: "520px",
+  width: 520,
   maxWidth: "95vw",
   borderRadius: 10,
   padding: 16,
 };
 
+const header: React.CSSProperties = {
+  display: "flex",
+  justifyContent: "space-between",
+  alignItems: "center",
+};
+
+const section: React.CSSProperties = {
+  marginTop: 14,
+};
+
+const footer: React.CSSProperties = {
+  marginTop: 20,
+  display: "flex",
+  gap: 8,
+  justifyContent: "flex-end",
+};
+
 const closeBtn: React.CSSProperties = {
   cursor: "pointer",
+  fontSize: 16,
 };
 
 const label: React.CSSProperties = {
   display: "block",
   marginBottom: 6,
   fontSize: 14,
+  fontWeight: 500,
 };
 
 const input: React.CSSProperties = {
@@ -151,4 +190,13 @@ const input: React.CSSProperties = {
   padding: "10px 12px",
   borderRadius: 8,
   border: "1px solid #ddd",
+};
+
+const primaryBtn: React.CSSProperties = {
+  background: "#2563eb",
+  color: "#fff",
+  border: "none",
+  padding: "8px 14px",
+  borderRadius: 6,
+  cursor: "pointer",
 };

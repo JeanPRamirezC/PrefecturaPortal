@@ -1,18 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { getCurrentUserRole } from "@/lib/auth";
 import DocumentList from "@/components/documents/DocumentList";
-import { UserRole } from "@/types/role";
 
-export default function StaffDocumentsClient() {
-  const [role, setRole] = useState<UserRole | null>(null);
+type Props = {
+  mode: "active" | "mine";
+};
 
-  useEffect(() => {
-    getCurrentUserRole().then(setRole);
-  }, []);
-
-  if (!role) return <p>Cargando documentos...</p>;
-
-  return <DocumentList role={role} />;
+export default function StaffDocumentsClient({ mode }: Props) {
+  return <DocumentList role="STAFF" mode={mode} />;
 }

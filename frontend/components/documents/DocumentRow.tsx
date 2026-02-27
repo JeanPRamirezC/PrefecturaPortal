@@ -2,86 +2,108 @@
 
 import { Document } from "@/types/document";
 import { UserRole } from "@/types/role";
-import { toggleDocumentActive, softDeleteDocument, restoreDocument } from "@/lib/documentService";
+import {
+  toggleDocumentActive,
+  softDeleteDocument,
+  restoreDocument,
+} from "@/lib/documentService";
 
 type Props = {
   doc: Document;
   role: UserRole;
+  mode?: "active" | "mine";
   onPreview: (path: string) => void;
   onChange: () => void;
-  onEdit: () => void; // ✅ nuevo
+  onEdit: () => void;
 };
 
-export default function DocumentRow({ doc, role, onPreview, onChange, onEdit }: Props) {
+export default function DocumentRow({
+  doc,
+  role,
+  mode,
+  onPreview,
+  onChange,
+  onEdit,
+}: Props) {
   const handleToggle = async () => {
-    try {
-      await toggleDocumentActive(doc.id, doc.isActive);
-      onChange();
-    } catch {
-      alert("No se pudo cambiar el estado del documento");
-    }
+    await toggleDocumentActive(doc.id, doc.isActive);
+    onChange();
   };
 
   const handleSoftDelete = async () => {
-    const confirmed = confirm("¿Eliminar este documento?\nEsta acción se puede restaurar luego.");
-    if (!confirmed) return;
-
-    try {
-      await softDeleteDocument(doc.id);
-      onChange();
-    } catch {
-      alert("No se pudo eliminar el documento");
-    }
+    if (!confirm("¿Eliminar este documento?")) return;
+    await softDeleteDocument(doc.id);
+    onChange();
   };
 
   const handleRestore = async () => {
-    const confirmed = confirm("¿Restaurar este documento?");
-    if (!confirmed) return;
-
-    try {
-      await restoreDocument(doc.id);
-      onChange();
-    } catch {
-      alert("No se pudo restaurar el documento");
-    }
+    if (!confirm("¿Restaurar este documento?")) return;
+    await restoreDocument(doc.id);
+    onChange();
   };
 
-  const canEdit = role === "ADMIN" || role === "STAFF";
+  console.log("📄 DOC EN ROW:", doc.title, doc.category);
+
 
   return (
-    <tr>
-      <td>{doc.title}</td>
-      <td>{doc.Category?.[0]?.name ?? "Sin categoría"}</td>
-      <td>{doc.mimeType}</td>
-      <td>{(doc.size / 1024).toFixed(2)} KB</td>
-      <td>{doc.isActive ? "Activo" : "Inactivo"}</td>
-      <td>{new Date(doc.createdAt).toLocaleDateString()}</td>
+    <tr style={{ borderBottom: "1px solid #e5e7eb" }}>
+      <td style={cell}>{doc.title}</td>
+      <td style={cell}>{doc.category?.name ?? "Sin categoría"}</td>
+      <td style={cell}>
+        {new Date(doc.createdAt).toLocaleDateString()}
+      </td>
 
-      <td style={{ display: "flex", gap: 8 }}>
-        <button onClick={() => onPreview(doc.storagePath)}>Ver</button>
-
-        {/* ✏️ EDITAR METADATA → ADMIN / STAFF */}
-        {canEdit && <button onClick={onEdit}>Editar</button>}
-
-        {/* 🔁 Activar / Desactivar → SOLO STAFF (propios, RLS manda) */}
-        {role === "STAFF" && (
-          <button onClick={handleToggle}>
-            {doc.isActive ? "Desactivar" : "Activar"}
+      <td style={{ ...cell, minWidth: 180 }}>
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          {/* 👁️ VER → TODOS */}
+          <button style={btn} onClick={() => onPreview(doc.storagePath)}>
+            Ver
           </button>
-        )}
 
-        {/* 🗑️ Soft delete → SOLO ADMIN */}
-        {role === "ADMIN" && !doc.deletedAt && (
-          <button onClick={handleSoftDelete} style={{ color: "red" }}>
-            Eliminar
-          </button>
-        )}
+          {/* ✏️ EDITAR → ADMIN o STAFF (MIS DOCS) */}
+          {(role === "ADMIN" || (role === "STAFF" && mode === "mine")) && (
+            <button style={btn} onClick={onEdit}>
+              Editar
+            </button>
+          )}
 
-        {/* ♻️ Restaurar → SOLO ADMIN */}
-        {role === "ADMIN" && doc.deletedAt && (
-          <button onClick={handleRestore}>♻️ Restaurar</button>
-        )}
+          {/* 🔁 ACTIVAR / DESACTIVAR → STAFF (MIS DOCS) */}
+          {role === "STAFF" && mode === "mine" && !doc.deletedAt && (
+            <button style={btn} onClick={handleToggle}>
+              {doc.isActive ? "Desactivar" : "Activar"}
+            </button>
+          )}
+
+          {/* 🗑️ ELIMINAR → ADMIN */}
+          {role === "ADMIN" && !doc.deletedAt && (
+            <button style={{ ...btn, color: "#b91c1c" }} onClick={handleSoftDelete}>
+              Eliminar
+            </button>
+          )}
+
+          {/* ♻️ RESTAURAR → ADMIN */}
+          {role === "ADMIN" && doc.deletedAt && (
+            <button style={btn} onClick={handleRestore}>
+              Restaurar
+            </button>
+          )}
+        </div>
       </td>
     </tr>
   );
 }
+
+const cell: React.CSSProperties = {
+  padding: "10px 12px",
+  fontSize: 14,
+  color: "#111", // 🔥 texto negro (soluciona tu problema visual)
+};
+
+const btn: React.CSSProperties = {
+  background: "#f3f4f6",
+  border: "1px solid #d1d5db",
+  borderRadius: 6,
+  padding: "4px 8px",
+  fontSize: 13,
+  cursor: "pointer",
+};
